@@ -71,7 +71,7 @@ tl.add(scrollCanvas(document.querySelector(".scene canvas"), { gsap, frames }), 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
-    import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.2/dist/index.js";
+    import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
     import { scrollCanvas } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.1.2/dist/index.js";
     …
 </script>
