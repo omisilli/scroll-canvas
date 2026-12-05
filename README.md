@@ -89,12 +89,12 @@ section it would stop the sticky.)
 ### Without a build step
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.1/index.css" />
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 <script type="module">
     import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.1.3/dist/index.js";
-    import { scrollCanvas } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.0/dist/index.js";
+    import { scrollCanvas } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.1/dist/index.js";
     …
 </script>
 ```
@@ -275,7 +275,7 @@ scrollCanvas(canvas, { gsap, frames, scrollTrigger: { trigger: ".scene", start: 
   ```html
   <head>
       …
-      <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.0/early.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.1/early.js"></script>
   </head>
   …
   <canvas data-pg-scroll-canvas-id="sofa" aria-label="…"></canvas>
