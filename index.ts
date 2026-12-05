@@ -47,6 +47,11 @@
  *     once the canvas is near the screen — first a frame here and there
  *     across the whole sequence, then the gaps between — a few at a time. A
  *     frame not there yet is stood in for by the nearest one that is.
+ *   - Never the wrong picture first: the frame the scroll asks for is
+ *     fetched before the rest, and until one has been drawn only it (or
+ *     one right beside it) is drawn — a reload halfway down no longer shows
+ *     the first frame first. Meanwhile the canvas is empty: the scene's own
+ *     background shows.
  *   - Sharp on every screen: the canvas is its box × the pixel density
  *     (up to 2), redrawn when its size changes.
  *   - --pg-scroll-canvas-fit: cover (default) fills the box and cuts the
@@ -102,6 +107,9 @@ const STILL = "data-pg-scroll-canvas-still";
 const PLAY = "data-pg-scroll-canvas-play";
 const PARALLEL = 6;
 const MAX_DENSITY = 2;
+/* Before the first frame is drawn: how far from the wanted one a frame may
+   stand in for it — no further, and the canvas waits on its own ground. */
+const FIRST_REACH = 2;
 const FPS = 30;
 
 type Live = { release: () => void };
@@ -164,6 +172,8 @@ export function scrollCanvas<T>(canvas: HTMLCanvasElement, options: ScrollCanvas
     let set: FrameSet = frames[names[0]];
     let images: (HTMLImageElement | null)[] = [];
     let ready = new Uint8Array(0);
+    // Frames that would not load: never waited for.
+    let failed = new Uint8Array(0);
     let queue: number[] = [];
     let pending: number[] = [];
     let busy = 0;
@@ -179,6 +189,15 @@ export function scrollCanvas<T>(canvas: HTMLCanvasElement, options: ScrollCanvas
     const resting = () => reduced || timedOut || css("--pg-scroll-canvas-motion") === "none";
     const shown = () => (resting() ? stillAt : progress);
 
+    // A frame that is in, within `reach` of i — none, -1.
+    const within = (i: number, reach: number): number => {
+        for (let d = 0; d <= reach; d++) {
+            if (i - d >= 0 && ready[i - d]) return i - d;
+            if (i + d < set.count && ready[i + d]) return i + d;
+        }
+        return -1;
+    };
+
     // The nearest frame that is in, to stand in for one that is not yet.
     const nearest = (i: number): number => {
         for (let d = 0; d < set.count; d++) {
@@ -190,7 +209,20 @@ export function scrollCanvas<T>(canvas: HTMLCanvasElement, options: ScrollCanvas
 
     const draw = (force = false): void => {
         if (released || !ctx || !set) return;
-        const i = nearest(Math.round(shown() * (set.count - 1)));
+        const want = Math.round(shown() * (set.count - 1));
+        // The frame wanted, asked for first if it has not been yet: a jump —
+        // a reload halfway down the scene, a fast scroll — does not wait
+        // behind the rest.
+        if (!images[want]) {
+            queue = [want, ...queue.filter((x) => x !== want)];
+            pending = pending.filter((x) => x !== want);
+            pump();
+        }
+        // Before anything is drawn, only the frame wanted or one right beside
+        // it — never a far one standing in: a reload halfway down drew the
+        // first frame, then the right one, a flash of the wrong picture.
+        // After that, the nearest that is in, so the scroll never stalls.
+        const i = drawnIndex < 0 && !failed[want] ? within(want, FIRST_REACH) : nearest(want);
         if (i < 0 || (i === drawnIndex && !force)) return;
         const img = images[i];
         if (!img) return;
@@ -225,7 +257,11 @@ export function scrollCanvas<T>(canvas: HTMLCanvasElement, options: ScrollCanvas
                     }
                     draw();
                 })
-                .catch(() => {})
+                .catch(() => {
+                    if (released || mine !== set) return;
+                    failed[i] = 1;
+                    draw();
+                })
                 .finally(() => {
                     // A frame of a set no longer in use does not count.
                     if (mine !== set) return;
@@ -244,6 +280,7 @@ export function scrollCanvas<T>(canvas: HTMLCanvasElement, options: ScrollCanvas
         set = frames[name];
         images = new Array(set.count).fill(null);
         ready = new Uint8Array(set.count);
+        failed = new Uint8Array(set.count);
         loadedCount = 0;
         drawnIndex = -1;
         busy = 0;

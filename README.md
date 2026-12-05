@@ -226,6 +226,13 @@ scrollCanvas(canvas, { gsap, frames, scrollTrigger: { trigger: ".scene", pin: tr
   connection (8 Mbit/s) every eighth of the sequence had frames after three
   seconds — an early fast scroll still moves the scene, coarsely, and fills
   in. A frame not there yet is stood in for by the nearest one that is.
+- **Never the wrong picture first.** The frame the scroll asks for is
+  fetched before any other — a reload halfway down the scene, a jump —
+  and until something has been drawn only that frame (or one right beside
+  it) is: never a far one standing in, as the first frame would on a
+  reload, a flash of a different picture. Until it arrives the canvas is
+  empty, so give the scene the frames' own ground — white frames, a white
+  scene. A frame that will not load is not waited for.
 - **Sharp on every screen.** The canvas is its box × the pixel density (up
   to 2), redrawn when its size changes.
 - **Fit.** `--pg-scroll-canvas-fit: cover` (default) fills the box and cuts
