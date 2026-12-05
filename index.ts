@@ -6,9 +6,12 @@
  * Two ways to play it:
  *
  *   With the scroll — the sequence is a tween of one second; put it on a
- *   ScrollTrigger timeline and the scroll runs it, forwards and back:
+ *   ScrollTrigger timeline and the scroll runs it, forwards and back. The
+ *   scene held by CSS: a section as tall as the scroll (600svh: five
+ *   screens), the canvas in a sticky one-screen stage inside it — not
+ *   GSAP's pin, which adds that length only once the script runs:
  *
- *     const tl = gsap.timeline({ scrollTrigger: { trigger: section, pin: true, scrub: lenis ? true : 1, end: "+=500%" } });
+ *     const tl = gsap.timeline({ scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: lenis ? true : 1 } });
  *     tl.add(scrollCanvas(canvas, { gsap, frames }), 0).from(".title", { opacity: 0 }, 0.3);
  *
  *   One smoothing: with Lenis, scrub: true — Lenis already glides; without

@@ -3,8 +3,8 @@
 Scenes the way Apple's product pages make them: an image sequence drawn on
 a canvas, frame by frame — with the scroll, forwards and back, or played
 once by itself when it comes into view.
-GSAP's ScrollTrigger pins the scene and drives it; this package is the
-sequence's part: it loads the frames in a smart order, draws them sharp on
+CSS holds the scene on screen and GSAP's ScrollTrigger drives it; this
+package is the sequence's part: it loads the frames in a smart order, draws them sharp on
 every screen, gives phones a lighter set, and rests on a still frame for
 reduced motion. Titles, buttons, fades go on the same GSAP timeline.
 
@@ -22,15 +22,25 @@ npm install @plusguard/scroll-canvas
 
 ```html
 <section class="scene">
-    <canvas aria-label="The sofa, taken apart and put together"></canvas>
-    <h2 class="title">Every module, more possibilities</h2>
-    <a class="btn" href="/products">Discover →</a>
+    <div class="stage">
+        <canvas aria-label="The sofa, taken apart and put together"></canvas>
+        <h2 class="title">Every module, more possibilities</h2>
+        <a class="btn" href="/products">Discover →</a>
+    </div>
 </section>
 ```
 
 ```css
+/* Six screens tall: the scene held for five screens of scrolling. */
 .scene {
+    height: 600svh;
+}
+/* What is seen: one screen, held by sticky while the section scrolls by. */
+.stage {
+    position: sticky;
+    top: 0;
     height: 100svh;
+    overflow: hidden;
 }
 /* Phones get the phone set: fewer, smaller frames. */
 @media (width < 48rem) {
@@ -56,13 +66,25 @@ const frames = {
 };
 
 const tl = gsap.timeline({
-    // One smoothing: Lenis glides already; without it, scrub: 1 does.
-    scrollTrigger: { trigger: ".scene", start: "top top", end: "+=500%", pin: true, scrub: lenis ? true : 1 },
+    // The section's scroll, its top at the screen's top to its bottom at the
+    // screen's bottom. One smoothing: Lenis glides already; without it,
+    // scrub: 1 does.
+    scrollTrigger: { trigger: ".scene", start: "top top", end: "bottom bottom", scrub: lenis ? true : 1 },
 });
 tl.add(scrollCanvas(document.querySelector(".scene canvas"), { gsap, frames }), 0) // the frames, start to end
     .from(".title", { opacity: 0, y: 30, duration: 0.1 }, 0.3)                    // a title at 30%
     .from(".btn", { opacity: 0, y: 40, duration: 0.1 }, 0.8);                     // a button at 80%
 ```
+
+**Held by CSS, not by `pin`.** The section is as tall as the scroll it
+takes from the page's first HTML, and the stage inside it is sticky —
+GSAP only reads the scroll. ScrollTrigger's `pin: true` would work too,
+but it adds the scene's length only once the script has run: on a reload
+halfway down, the browser puts the scroll back on the shorter page, then
+the pin pushes everything below it down — the scene flashes by and the
+page lands somewhere else. Sticky keeps the page its real height from the
+start. (`overflow: hidden` goes on the stage, not the section: on the
+section it would stop the sticky.)
 
 ### Without a build step
 
@@ -115,7 +137,7 @@ GSAP on purpose:
 - **A scene is more than its frames.** A title that comes in at 30%, a
   button at 80%, a fade at the end, a caption that follows a part of the
   product — all on the same scroll. That is what GSAP's timeline is for:
-  everything placed on one line, pinned, scrubbed, measured again when the
+  everything placed on one line, scrubbed, measured again when the
   page changes. A package that ran its own scroll would have to grow a
   second, smaller GSAP to do any of it.
 - **One scroll engine on the page.** ScrollTrigger already drives every
@@ -211,7 +233,7 @@ timeline — its one second is the timeline's whole length, so the other
 tweens' positions read as fractions — or give it a ScrollTrigger of its own:
 
 ```ts
-scrollCanvas(canvas, { gsap, frames, scrollTrigger: { trigger: ".scene", pin: true, scrub: lenis ? true : 1, end: "+=400%" } });
+scrollCanvas(canvas, { gsap, frames, scrollTrigger: { trigger: ".scene", start: "top top", end: "bottom bottom", scrub: lenis ? true : 1 } });
 ```
 
 - **Frame sets.** `frames` names one or more sets, `{ src, count, start? }`.
@@ -407,7 +429,7 @@ useGSAP(
     () => {
         const c = canvas.current!;
         const tl = gsap.timeline({
-            scrollTrigger: { trigger: scene.current, pin: true, scrub: lenis ? true : 1, end: "+=500%" },
+            scrollTrigger: { trigger: scene.current, start: "top top", end: "bottom bottom", scrub: lenis ? true : 1 },
         });
         tl.add(scrollCanvas(c, { gsap, frames }), 0).from(".title", { opacity: 0 }, 0.3);
         return () => releaseScrollCanvas(c);
@@ -453,7 +475,7 @@ page:
 const lenis = new Lenis({ autoRaf: true }); // lerp: 0.1, its default — no duration, no easing
 connectGsap({ gsap, ScrollTrigger, lenis });
 
-gsap.timeline({ scrollTrigger: { trigger: ".scene", pin: true, scrub: lenis ? true : 1, end: "+=300%" } });
+gsap.timeline({ scrollTrigger: { trigger: ".scene", start: "top top", end: "bottom bottom", scrub: lenis ? true : 1 } });
 ```
 
 **Lenis: `lerp`, not `duration`.** The two are for different moves:
@@ -477,10 +499,10 @@ scroll; with Lenis, which glides already, it smooths twice — the frames
 trail the finger twice over and feel heavy.
 
 **Enough frames for the scroll.** Each frame holds still while the scroll
-passes its share — `+=300%` on a screen 900px tall is 2700px; with 100
-frames, 27px each. Lenis moves the page so evenly that the steps between
-frames show more than with the browser's scroll: give the scene more
-frames, or a shorter pin.
+passes its share — a scene `400svh` tall scrolls three screens, 2700px on
+a screen 900px tall; with 100 frames, 27px each. Lenis moves the page so
+evenly that the steps between frames show more than with the browser's
+scroll: give the scene more frames, or a shorter section.
 
 **Through gsap-connector, nothing else.** It runs Lenis on GSAP's clock and
 updates ScrollTrigger on every Lenis scroll. Do not create a second Lenis
@@ -489,9 +511,9 @@ for the scene.
 ## Alongside
 
 - **Lenis** — see [With Lenis](#with-lenis--what-we-recommend) above.
-- **The PlusGuard scrollbar** — the pin adds the scene's length to the page;
-  gsap-connector refreshes ScrollTrigger, the scrollbar watches the page's
-  size: both follow.
+- **The PlusGuard scrollbar** — the scene's length is in the page from the
+  first HTML (sticky, not `pin`), so the thumb is its right size from the
+  start.
 - **Not ScrollSmoother** — see gsap-connector.
 
 ## Example
