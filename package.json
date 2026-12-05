@@ -7,9 +7,10 @@
     "types": "./dist/index.d.ts",
     "exports": {
         ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-        "./index.css": "./index.css"
+        "./index.css": "./index.css",
+        "./early.js": "./early.js"
     },
-    "files": ["dist", "index.ts", "index.css", "README.md", "LICENSE"],
+    "files": ["dist", "index.ts", "index.css", "early.js", "README.md", "LICENSE"],
     "sideEffects": ["*.css"],
     "peerDependencies": {
         "gsap": ">=3.11"

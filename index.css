@@ -12,6 +12,9 @@
  *                               frame — @media (width < 48rem), or
  *                               (resolution < 2x), …
  *
+ * Named with data-pg-scroll-canvas-id, a canvas has its size from the
+ * page's first HTML — early.js puts a picture behind it on a reload.
+ *
  * States, on the canvas, for your own CSS:
  *   [data-pg-scroll-canvas="loading" | "ready" | "complete"]
  *   [data-pg-scroll-canvas-still="true"]    resting on the still frame — a
@@ -32,8 +35,10 @@
     initial-value: auto;
 }
 
-/* The canvas fills the box it is given; its pixels are set by index.ts. */
-:where([data-pg-scroll-canvas]) {
+/* The canvas fills the box it is given; its pixels are set by index.ts. A
+   named one from the start, so early.js's picture has its box before the
+   script runs. */
+:where([data-pg-scroll-canvas], [data-pg-scroll-canvas-id]) {
     display: block;
     width: 100%;
     height: 100%;

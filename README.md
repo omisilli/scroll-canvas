@@ -233,6 +233,36 @@ scrollCanvas(canvas, { gsap, frames, scrollTrigger: { trigger: ".scene", pin: tr
   reload, a flash of a different picture. Until it arrives the canvas is
   empty, so give the scene the frames' own ground — white frames, a white
   scene. A frame that will not load is not waited for.
+- **On a reload — `early.js`.** The browser puts a reloaded page back
+  where it was at once, but the scene's picture would come a moment
+  later, once the script has run and the frame is in — its ground first,
+  then the picture. Name the canvas, `data-pg-scroll-canvas-id="sofa"`,
+  and add `early.js`, a small classic script, to `<head>`. As the page is
+  left, `scrollCanvas()` notes in `sessionStorage` the frame the canvas
+  will show first — only if it is on screen. On the reload `early.js`
+  reads that before anything is drawn, asks for the frame at once, ahead
+  of the scripts, and puts it behind the canvas as its background —
+  centred and sized by `--pg-scroll-canvas-fit`, as the canvas draws it,
+  so nothing moves when the canvas takes over. Its first frame drawn takes
+  the background away. Only on a reload or Back/Forward, at the same
+  window width (another width may mean another set) — a fresh visit
+  starts at the top, where the scene is not. With `play`, the frame noted
+  is the first: the scene plays again. Nothing runs per frame: with Lenis
+  or without, the scroll is untouched.
+
+  ```html
+  <head>
+      …
+      <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.0/early.js"></script>
+  </head>
+  …
+  <canvas data-pg-scroll-canvas-id="sofa" aria-label="…"></canvas>
+  ```
+
+  Not deferred, not a module — or its text written inline there. A named
+  canvas has its size from the page's first HTML (`index.css`), so the
+  picture has its box before the script runs. A name per canvas, the same
+  on every visit — not one made up at each render.
 - **Sharp on every screen.** The canvas is its box × the pixel density (up
   to 2), redrawn when its size changes.
 - **Fit.** `--pg-scroll-canvas-fit: cover` (default) fills the box and cuts
@@ -259,6 +289,10 @@ scrollCanvas(canvas, { gsap, frames, scrollTrigger: { trigger: ".scene", pin: tr
 | `--pg-scroll-canvas-set`  | the first set  | Which set this screen uses, by name           |
 | `--pg-scroll-canvas-fit`  | `cover`        | `cover` or `contain`                          |
 | `--pg-scroll-canvas-motion` | `auto`       | `none`: rest on the still frame               |
+
+| Attribute                  | On         | Meaning                                         |
+| -------------------------- | ---------- | ----------------------------------------------- |
+| `data-pg-scroll-canvas-id` | the canvas | Its name, for `early.js` — see "On a reload"    |
 
 `releaseScrollCanvas(canvas)` lets a canvas go: its observers off, its
 frames dropped. Calling `scrollCanvas` again on the same canvas does it
@@ -387,6 +421,28 @@ render. useGSAP reverts the timeline and its ScrollTrigger on unmount; the
 returned function lets the canvas go. With Lenis, mount gsap-connector's
 `GsapConnector` once in the root layout. See
 [`examples/react/Example.tsx`](examples/react/Example.tsx).
+
+`early.js` goes in the root layout's `<head>` — inline, so the page waits
+for no extra file. It adds a preload `<link>` and a `<style>` to `<head>`
+and marks nothing React renders, so it needs no
+`suppressHydrationWarning`. In Next, a server component can read the
+file's text:
+
+```tsx
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+// From the app's folder, where next runs.
+const early = readFileSync(path.join(process.cwd(), "node_modules/@plusguard/scroll-canvas/early.js"), "utf8");
+
+// in the root layout:
+<head>
+    <script dangerouslySetInnerHTML={{ __html: early }} />
+</head>
+
+// and on the canvas, a name of its own:
+<canvas ref={canvas} data-pg-scroll-canvas-id="sofa" aria-label="…" />
+```
 
 ## With Lenis — what we recommend
 

@@ -56,6 +56,10 @@
  *     (up to 2), redrawn when its size changes.
  *   - --pg-scroll-canvas-fit: cover (default) fills the box and cuts the
  *     rest, contain shows it all — for frames on a transparent background.
+ *   - On a reload: a canvas named with data-pg-scroll-canvas-id shows the
+ *     frame it was showing from the first moment — early.js, in <head>, puts
+ *     it behind the canvas (noted here as the page is left; taken away at
+ *     the first frame drawn).
  *   - States on the canvas: data-pg-scroll-canvas "loading", "ready" (a
  *     frame is drawn), "complete" (every frame is in); with play,
  *     data-pg-scroll-canvas-play "waiting", "playing", "played".
@@ -66,6 +70,14 @@
 const STATE = "data-pg-scroll-canvas";
 const STILL = "data-pg-scroll-canvas-still";
 const PLAY = "data-pg-scroll-canvas-play";
+/* A canvas's name — what early.js knows it by on a reload. */
+const ID = "data-pg-scroll-canvas-id";
+/* What early.js reads: per address, per name, the frame showing as the
+   page was left and the window's width then. The last 20 addresses. */
+const EARLY_STORE = "pg-scroll-canvas-early";
+const EARLY_KEEP = 20;
+/* On the <link> and <style> early.js put in <head>: the canvas's name. */
+const EARLY = "data-pg-scroll-canvas-early";
 const PARALLEL = 6;
 const MAX_DENSITY = 2;
 /* Before the first frame is drawn: how far from the wanted one a frame may
@@ -132,6 +144,8 @@ export function scrollCanvas(canvas, options) {
     let busy = 0;
     let loadedCount = 0;
     let drawnIndex = -1;
+    // early.js's picture behind the canvas, until the first frame is drawn.
+    let early = true;
     const css = (prop) => getComputedStyle(canvas).getPropertyValue(prop).trim();
     const attr = (name, value) => {
         if (canvas.getAttribute(name) !== value)
@@ -191,7 +205,64 @@ export function scrollCanvas(canvas, options) {
         drawnIndex = i;
         if (loadedCount < set.count)
             attr(STATE, "ready");
+        if (early)
+            dropEarly();
     };
+    // The canvas has its own picture now: early.js's background and preload
+    // go — at once, in the same frame as the drawing. Never at release: in
+    // React's development double run the first release came before the
+    // second one's frame, and the picture went missing in between.
+    const dropEarly = () => {
+        early = false;
+        const id = canvas.getAttribute(ID);
+        if (id === null)
+            return;
+        document.querySelectorAll(`[${EARLY}]`).forEach((el) => {
+            if (el.getAttribute(EARLY) === id)
+                el.remove();
+        });
+    };
+    // Leaving the page (a reload too): note for early.js the frame this
+    // canvas will show first — only if it is named, on screen and has a
+    // frame drawn; otherwise its note goes.
+    const onPagehide = () => {
+        const id = canvas.getAttribute(ID);
+        if (id === null)
+            return;
+        let store = {};
+        try {
+            store = JSON.parse(sessionStorage.getItem(EARLY_STORE) || "{}") || {};
+        }
+        catch {
+            store = {};
+        }
+        const here = location.pathname + location.search;
+        const page = { ...(store[here] || {}) };
+        // The frame the reload will draw first: the one showing — the
+        // scroll is put back — but with play, the first: it plays again
+        // (timed out or not), unless it rests for good.
+        const first = once && !reduced && css("--pg-scroll-canvas-motion") !== "none" ? 0 : drawnIndex;
+        const box = canvas.getBoundingClientRect();
+        if (drawnIndex >= 0 && box.width && box.height && box.bottom > 0 && box.top < innerHeight) {
+            page[id] = { src: new URL(address(set.src, (set.start ?? 0) + first), document.baseURI).href, width: innerWidth };
+        }
+        else
+            delete page[id];
+        // Put back last, so the oldest address is the first to go.
+        delete store[here];
+        if (Object.keys(page).length)
+            store[here] = page;
+        const addresses = Object.keys(store);
+        while (addresses.length > EARLY_KEEP)
+            delete store[addresses.shift()];
+        try {
+            sessionStorage.setItem(EARLY_STORE, JSON.stringify(store));
+        }
+        catch {
+            // Storage full or off: no picture early, as before.
+        }
+    };
+    addEventListener("pagehide", onPagehide);
     // A few at a time, in the order above; each decoded before it counts.
     const pump = () => {
         while (!released && busy < PARALLEL && queue.length) {
@@ -367,6 +438,7 @@ export function scrollCanvas(canvas, options) {
             resize.disconnect();
             io.disconnect();
             watch?.disconnect();
+            removeEventListener("pagehide", onPagehide);
             queue = [];
             pending = [];
             images.forEach((img) => img && (img.src = ""));

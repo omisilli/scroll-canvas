@@ -35,6 +35,10 @@ const frames = {
  *
  * useGSAP reverts the timeline and its ScrollTrigger on unmount; the
  * returned function lets scroll-canvas go too — its observers, its frames.
+ *
+ * data-pg-scroll-canvas-id names the canvas for early.js, inline in the
+ * root layout's <head> (README, React): on a reload with the scene on
+ * screen, its frame shows from the first moment.
  */
 export function ScrollCanvasScene() {
     const scene = useRef<HTMLElement>(null);
@@ -61,7 +65,7 @@ export function ScrollCanvasScene() {
 
     return (
         <section ref={scene} className="scene" style={{ position: "relative", height: "100svh", overflow: "hidden" }}>
-            <canvas ref={canvas} aria-label="The product, taken apart and put together" />
+            <canvas ref={canvas} data-pg-scroll-canvas-id="product" aria-label="The product, taken apart and put together" />
             <p className="title" style={{ position: "absolute", top: "10%", width: "100%", textAlign: "center" }}>
                 Every module, more possibilities
             </p>
