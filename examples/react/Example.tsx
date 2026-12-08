@@ -39,7 +39,8 @@ const frames = {
  * then everything was pushed down and the scene flashed by. overflow is on
  * the stage: on the section it would stop the sticky.
  *
- * useGSAP reverts the timeline and its ScrollTrigger on unmount; the
+ * useGSAP reverts the timeline and its ScrollTrigger on unmount and,
+ * with revertOnUpdate, when Lenis comes or goes; the
  * returned function lets scroll-canvas go too — its observers, its frames.
  *
  * data-pg-scroll-canvas-id names the canvas for early.js, inline in the
@@ -67,7 +68,9 @@ export function ScrollCanvasScene() {
                 .from(".btn", { opacity: 0, y: 40, duration: 0.1 }, 0.8);
             return () => releaseScrollCanvas(c);
         },
-        { scope: scene, dependencies: [lenis] },
+        // revertOnUpdate: when Lenis arrives, the old timeline and its
+        // ScrollTrigger go before the new ones are made.
+        { scope: scene, dependencies: [lenis], revertOnUpdate: true },
     );
 
     return (
