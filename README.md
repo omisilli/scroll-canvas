@@ -442,7 +442,9 @@ Keep `frames` outside the component, so it is the same object on every
 render. useGSAP reverts the timeline and its ScrollTrigger on unmount; the
 returned function lets the canvas go. With Lenis, mount gsap-connector's
 `GsapConnector` once in the root layout. See
-[`examples/react/Example.tsx`](examples/react/Example.tsx).
+[`examples/react/Example.tsx`](examples/react/Example.tsx): the same page
+as the static example — the scene, the two that play once, the panel and
+the same switches in the address.
 
 `early.js` goes in the root layout's `<head>` — inline, so the page waits
 for no extra file. It adds a preload `<link>` and a `<style>` to `<head>`
