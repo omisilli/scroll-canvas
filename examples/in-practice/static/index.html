@@ -1,0 +1,445 @@
+<!doctype html>
+<!-- scroll-canvas, in practice: the same page as examples/static, the way we
+     would build it on a site — with our other packages doing their part:
+
+     skeleton           grey behind each canvas until its first frame is drawn
+     loading-progress   the line along the top until the scenes' answers are in
+     image              the picture that stands in for the desktop's film: AVIF
+                          or JPEG, by width, not asked for while it is not shown
+     gsap-connector     ScrollTrigger and Lenis on one clock — the package
+                          needs it, here as in examples/static
+     scrollbar, Lenis   Plus Scroll: the page's scroll and its bar — what we
+                          recommend; the page works the same without them
+
+     On the skeleton every site of ours has: .pg-body > .pg-bodyUp +
+     .pg-bodyDown. The frames are examples/static's: Gaga Furniture's "Yan Yana"
+     sofa, used with permission; a laptop and a desktop drawn by a friend of the
+     project. -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>scroll-canvas — in practice</title>
+        <!-- On a reload with a named scene on screen, its frame from the
+             first moment (README, "On a reload"). In <head>, not deferred. -->
+        <script src="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.3/early.js"></script>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.3/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/image@2.1.2/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/skeleton@2.0.3/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/index.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@plusguard/scrollbar@1.1.4/index.css" />
+        <link rel="stylesheet" href="../example.css" />
+        <!-- Demo only, with demo.js below. -->
+        <link rel="stylesheet" href="../demo.css" />
+        <script>
+            // Light or dark before the first paint: the switch's choice — one for
+            // every example — or the system's.
+            (() => {
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem("pg-example-scheme") || "system";
+                } catch {}
+                const dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.scheme = dark ? "dark" : "light";
+            })();
+        </script>
+    </head>
+    <body>
+        <!-- Demo only: the box at the top left — how long the made-up server
+             takes. On a site, leave out demo.js and demo.css. -->
+        <script src="demo.js"></script>
+
+        <!-- Written "loading": it runs from the first paint, and fills once the
+             page has loaded and nothing on it is aria-busy any more. -->
+        <div data-pg-loading-progress data-pg-loading-progress-state="loading"></div>
+
+        <!-- Our own bar along the edge. -->
+        <div data-pg-scrollbar>
+            <div data-pg-scrollbar-grip><div data-pg-scrollbar-thumb></div></div>
+        </div>
+        <!-- The example's switch, ?bar=0: without it, the browser's own shows. -->
+        <script>
+            if (new URLSearchParams(location.search).get("bar") === "0") document.currentScript.previousElementSibling.remove();
+        </script>
+
+        <!-- .pg-body, the skeleton: the page in .pg-bodyUp, the footer in
+             .pg-bodyDown. What is fixed over the page stands outside it. -->
+        <div class="pg-body">
+            <div class="pg-bodyUp">
+                <main>
+                <div class="page" data-pg-scrollbar-gutter>
+                    <h1>scroll-canvas</h1>
+                    <p>
+                        Scroll down: the sofa below comes apart and goes back together with the scroll, forwards and
+                        back — 256 frames drawn on a canvas, the way Apple's product pages do it. CSS sticky holds the
+                        scene on screen, GSAP's ScrollTrigger drives the timeline; <code>scrollCanvas(canvas, { gsap, frames })</code> is the
+                        sequence's part of it, and the title and the button are two more tweens on it.
+                    </p>
+                    <div class="scheme" role="group" aria-label="Colour scheme">
+                        <button type="button" data-scheme-choice="system">System</button>
+                        <button type="button" data-scheme-choice="light">Light</button>
+                        <button type="button" data-scheme-choice="dark">Dark</button>
+                    </div>
+                    <div class="switches">
+                        <div>
+                            <span>Smooth scroll</span>
+                            <a data-q="lenis" data-v="">with Lenis (and gsap-connector)</a>
+                            <a data-q="lenis" data-v="0">without Lenis</a>
+                        </div>
+                        <div>
+                            <span>Scrollbar</span>
+                            <a data-q="bar" data-v="">our scrollbar</a>
+                            <a data-q="bar" data-v="0">the browser's</a>
+                        </div>
+                        <div>
+                            <span>Frame set</span>
+                            <a data-q="set" data-v="">by screen — CSS</a>
+                            <a data-q="set" data-v="wide">wide · 256 × 2176px</a>
+                            <a data-q="set" data-v="phone">phone · 128 × 1088px</a>
+                        </div>
+                        <div>
+                            <span>Fit</span>
+                            <a data-q="fit" data-v="">cover — fill, cut the rest</a>
+                            <a data-q="fit" data-v="contain">contain — show it all</a>
+                        </div>
+                        <div>
+                            <span>The frames follow</span>
+                            <a data-q="scrub" data-v="">once smoothed — true with Lenis, 1 without</a>
+                            <a data-q="scrub" data-v="1">scrub: 1</a>
+                            <a data-q="scrub" data-v="true">scrub: true</a>
+                        </div>
+                        <div>
+                            <span>Also on the timeline</span>
+                            <a data-q="extras" data-v="">a title, a button</a>
+                            <a data-q="extras" data-v="0">the frames alone</a>
+                        </div>
+                    </div>
+                    <div class="status" id="status"></div>
+                    <p id="explain"></p>
+                    <!-- The page's own words, written as they are reached: nothing below moves. -->
+                    <script>
+                    {
+                        const query = new URLSearchParams(location.search);
+                        const withLenis = query.get("lenis") !== "0";
+                        const fit = query.get("fit") === "contain" ? "contain" : "cover";
+                        const asked = query.get("scrub");
+                        const scrub = asked === "true" ? true : asked === "1" ? 1 : withLenis ? true : 1;
+                        document.getElementById("explain").textContent =
+                            (fit === "cover"
+                                ? "cover — the frames fill the screen; what is over is cut. "
+                                : "contain — every frame shown whole, the rest of the screen left to the page. ") +
+                            (scrub === 1
+                                ? "scrub: 1 — the frames catch up with the scroll over a second: soft." +
+                                  (withLenis ? " On top of Lenis's glide that is twice: heavy." : "")
+                                : "scrub: true — the frame is exactly where the scroll is." +
+                                  (withLenis ? " Lenis smooths the scroll itself." : " Without Lenis, a mouse wheel's steps show."));
+                    }
+                    </script>
+                    <p>↓ Scroll</p>
+                    <div style="height: 30svh"></div>
+                </div>
+
+                <section class="scene" id="scene" aria-busy="true">
+                    <!-- Its frames, title and button come from the server (#sofa-answer,
+                         below); as tall from the first HTML, so the page does not wait. -->
+                    <div class="stage">
+                        <div class="grey" data-pg-skeleton aria-hidden="true"></div>
+                        <canvas id="canvas" data-pg-scroll-canvas-id="sofa" aria-label="The Yan Yana sofa, taken apart and put together"></canvas>
+                    </div>
+                </section>
+
+                <div class="page" data-pg-scrollbar-gutter id="after">
+                    <h2>After the scene</h2>
+                    <p>
+                        Scroll back up: it plays backwards just as smoothly — each frame is a picture already in memory,
+                        only drawn. Watch the panel on a slow connection: the first frame comes at once, then frames
+                        here and there across the whole sequence, then the gaps between. Until the server has answered and
+                        that first frame is drawn, the scene is grey.
+                    </p>
+                    <div style="height: 40svh"></div>
+
+                    <h2>Played once, when it comes into view</h2>
+                    <p>
+                        <code>play: true</code> — no scroll needed: when half of it is on screen and every frame is in, it plays
+                        by itself and stops on its last frame, the way Apple's hero films do. The caption is on the same
+                        timeline, at 2 seconds. Reload to see it again. Frames not in within <code>timeout</code> (5 s) after it
+                        came into view: it does not play — the last frame, the caption in. Here it has loaded
+                        its frames already as you scrolled near; to see it give up, slow the network in the browser's tools (Network ›
+                        Slow 4G, cache off) and reload.
+                    </p>
+                    <div class="switches">
+                        <div>
+                            <span>This scene</span>
+                            <a data-q="once" data-v="">plays</a>
+                            <a data-q="once" data-v="still">rests — motion: none</a>
+                        </div>
+                    </div>
+                    <div class="once light" id="always" aria-busy="true">
+                        <div class="grey" data-pg-skeleton aria-hidden="true"></div>
+                        <canvas data-pg-scroll-canvas-id="laptop" aria-label="A laptop opening"></canvas>
+                    </div>
+
+                    <div style="height: 50svh"></div>
+
+                    <h2>Only on a wide Retina screen</h2>
+                    <p>
+                        The same, but CSS says where it moves: <code>--pg-scroll-canvas-motion</code> is <code>none</code>,
+                        and <code>auto</code> only in <code>@media (min-width: 64rem) and (min-resolution: 2x)</code> — on a
+                        phone, or a screen that is not Retina, it rests, and <code>data-pg-scroll-canvas-still="true"</code> lets a picture of its own take its place.
+                    </p>
+                    <div class="switches">
+                        <div>
+                            <span>This screen</span>
+                            <a data-q="retina" data-v="">as it is — CSS decides</a>
+                            <a data-q="retina" data-v="play">plays — as on a wide Retina</a>
+                            <a data-q="retina" data-v="still">rests — as on a phone</a>
+                        </div>
+                    </div>
+                    <div class="once dark" id="retina" aria-busy="true">
+                        <div class="grey" data-pg-skeleton aria-hidden="true"></div>
+                        <canvas data-pg-scroll-canvas-id="desktop" aria-label="A desktop computer, turning and coming apart"></canvas>
+                    </div>
+                    <div style="height: 60svh"></div>
+                </div>
+                </main>
+            </div>
+            <div class="pg-bodyDown">
+                <footer data-pg-scrollbar-gutter>A footer, kept to the bottom of the screen on a short page.</footer>
+            </div>
+        </div>
+
+        <!-- What the server would answer with, over each scene's frames. -->
+        <template id="sofa-answer">
+            <p class="title">Every module, more possibilities</p>
+            <!-- The tool that made these frames: a video in, frames out. -->
+            <a class="btn" href="../../../tools/convert.html" target="_blank" rel="noopener">Make frames from a video →</a>
+        </template>
+        <template id="laptop-answer">
+            <p class="caption c-always">Opens in seconds</p>
+            <span class="badge">still</span>
+        </template>
+        <template id="desktop-answer">
+            <!-- lazy: not asked for while it is not shown. -->
+            <div class="picture pg-imageGroup" data-pg-image-frame>
+                <picture>
+                    <source
+                        type="image/avif"
+                        srcset="../images/desktop-400.avif 400w, ../images/desktop-800.avif 800w, ../images/desktop-1120.avif 1120w"
+                        sizes="(min-width: 46rem) 43.5rem, calc(100vw - 2.5rem)"
+                    />
+                    <img
+                        data-pg-image
+                        loading="lazy"
+                        src="../images/desktop-800.jpg"
+                        srcset="../images/desktop-400.jpg 400w, ../images/desktop-800.jpg 800w, ../images/desktop-1120.jpg 1120w"
+                        sizes="(min-width: 46rem) 43.5rem, calc(100vw - 2.5rem)"
+                        width="1120"
+                        height="840"
+                        alt="A desktop computer, opened up"
+                    />
+                </picture>
+            </div>
+            <p class="caption c-retina">Every part, in its place</p>
+            <span class="badge">a picture, not the film</span>
+        </template>
+
+        <!-- GSAP: the page's own, loaded once. -->
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+        <script type="module">
+            import { scrollCanvas } from "https://cdn.jsdelivr.net/npm/@plusguard/scroll-canvas@1.2.3/dist/index.js";
+            import { connectGsap } from "https://cdn.jsdelivr.net/npm/@plusguard/gsap-connector@1.2.2/dist/index.js";
+            import { initImage } from "https://cdn.jsdelivr.net/npm/@plusguard/image@2.1.2/dist/index.js";
+            import { initLoadingProgress } from "https://cdn.jsdelivr.net/npm/@plusguard/loading-progress@1.3.2/dist/index.js";
+            import { initScrollbar } from "https://cdn.jsdelivr.net/npm/@plusguard/scrollbar@1.1.4/dist/index.js";
+
+            /* ---------- The packages ---------- */
+
+            initLoadingProgress();
+            initImage();
+            initScrollbar();
+
+            /* ---------- The server ---------- */
+
+            // Two sets, by name: which one a screen uses is in the CSS.
+            const frames = {
+                wide: { src: "../../static/frames/sofa/wide/{0000}.webp", count: 256 },
+                phone: { src: "../../static/frames/sofa/phone/{0000}.webp", count: 128 },
+            };
+            // A laptop: 100 frames, 3.3 seconds at 30 a second.
+            const laptop = {
+                wide: { src: "../../static/frames/macbook/wide/{0000}.webp", count: 100 },
+                phone: { src: "../../static/frames/macbook/phone/{0000}.webp", count: 50 },
+            };
+            // A desktop: 180 frames, 6 seconds.
+            const desktop = {
+                wide: { src: "../../static/frames/macpro/wide/{0000}.webp", count: 180 },
+                phone: { src: "../../static/frames/macpro/phone/{0000}.webp", count: 90 },
+            };
+
+            // On a site: await (await fetch("/api/scenes/sofa")).json() — the frames'
+            // setting, as a CMS gives it (README), and what stands over them. Here a timer
+            // is the server: it takes as long as the box at the top left says. Asked for
+            // before Lenis is waited for; the line at the top waits for whatever is
+            // aria-busy — for the answer, not for every frame.
+            const fetchScene = async (name, set) => {
+                await new Promise((done) => setTimeout(done, window.pgDemo.ms));
+                return { set, words: document.getElementById(`${name}-answer`).content };
+            };
+            const sofaCame = fetchScene("sofa", frames);
+            const laptopCame = fetchScene("laptop", laptop);
+            const desktopCame = fetchScene("desktop", desktop);
+
+            /* ---------- GSAP, Lenis and the connector ---------- */
+
+            const { gsap, ScrollTrigger } = window;
+            gsap.registerPlugin(ScrollTrigger);
+
+            const query = new URLSearchParams(location.search);
+            const withLenis = query.get("lenis") !== "0";
+            const forced = query.get("set");
+            const fit = query.get("fit") === "contain" ? "contain" : "cover";
+            // One smoothing: Lenis glides already, so the frames follow it
+            // as it is; the browser's own scroll is smoothed by scrub: 1.
+            const scrubAsked = query.get("scrub");
+            const scrub = scrubAsked === "true" ? true : scrubAsked === "1" ? 1 : withLenis ? true : 1;
+            const extras = query.get("extras") !== "0";
+
+            let lenis = null;
+            if (withLenis) {
+                const { default: Lenis } = await import("https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs");
+                lenis = new Lenis({ autoRaf: true });
+            }
+            connectGsap({ gsap, ScrollTrigger, lenis });
+            // Plus Scroll — Lenis with our own bar: nothing to hand over, the bar reads
+            // the real scroll. Taken hold of, a glide still running stops there.
+            document
+                .querySelector('[data-pg-scrollbar=""]')
+                ?.addEventListener("pointerdown", () => lenis?.scrollTo(lenis.scroll, { immediate: true }));
+
+            /* ---------- The scenes ---------- */
+
+            // The switches set what a stylesheet would: the set, the fit.
+            const canvas = document.getElementById("canvas");
+            if (forced) canvas.style.setProperty("--pg-scroll-canvas-set", forced);
+            canvas.style.setProperty("--pg-scroll-canvas-fit", fit);
+
+            // Each once its answer is in. Its words go on the page here, not before: the
+            // timeline hides them in the same moment.
+            const place = (canvas, words) => {
+                canvas.parentElement.append(words);
+                canvas.closest("[aria-busy]").setAttribute("aria-busy", "false");
+            };
+            let tl = null;
+            sofaCame.then(({ set, words }) => {
+                place(canvas, words);
+                tl = gsap.timeline({
+                    // The section's scroll: its top at the screen's top to its
+                    // bottom at the screen's bottom — five screens.
+                    scrollTrigger: { trigger: "#scene", start: "top top", end: "bottom bottom", scrub },
+                });
+                tl.add(scrollCanvas(canvas, { gsap, frames: set }), 0);
+                if (extras) {
+                    tl.from(".title", { opacity: 0, y: 30, duration: 0.1 }, 0.3).from(
+                        ".btn",
+                        { opacity: 0, y: 40, duration: 0.1 },
+                        0.8,
+                    );
+                } else {
+                    gsap.set([".title", ".btn"], { opacity: 0 });
+                }
+            });
+
+            // The two scenes that play once. Each on a timeline of its own:
+            // scroll-canvas holds it at its start, and plays it — or jumps it
+            // to its end when it should not.
+            const always = document.querySelector("#always canvas");
+            if (query.get("once") === "still") always.style.setProperty("--pg-scroll-canvas-motion", "none");
+            laptopCame.then(({ set, words }) => {
+                place(always, words);
+                gsap.timeline()
+                    .add(scrollCanvas(always, { gsap, frames: set, play: true }), 0)
+                    .from(".c-always", { opacity: 0, y: 20, duration: 0.6 }, 2);
+            });
+
+            const retina = document.querySelector("#retina canvas");
+            if (query.get("retina") === "play") retina.style.setProperty("--pg-scroll-canvas-motion", "auto");
+            if (query.get("retina") === "still") retina.style.setProperty("--pg-scroll-canvas-motion", "none");
+            desktopCame.then(({ set, words }) => {
+                place(retina, words);
+                gsap.timeline()
+                    .add(scrollCanvas(retina, { gsap, frames: set, play: true }), 0)
+                    .from(".c-retina", { opacity: 0, y: 20, duration: 0.6 }, 4);
+            });
+
+            // The switches: each one a link to this page with one value changed.
+            document.querySelectorAll("[data-q]").forEach((a) => {
+                const next = new URLSearchParams(query);
+                if (a.dataset.v) next.set(a.dataset.q, a.dataset.v);
+                else next.delete(a.dataset.q);
+                a.href = `?${next}`;
+                if ((query.get(a.dataset.q) ?? "") === a.dataset.v) a.setAttribute("aria-current", "true");
+            });
+
+            // What is running. (The browser keeps 250 timings by default;
+            // the panel counts up to 256 frames.)
+            performance.setResourceTimingBufferSize(1000);
+            const status = document.getElementById("status");
+            const show = () => {
+                const set = getComputedStyle(canvas).getPropertyValue("--pg-scroll-canvas-set").trim() || "wide";
+                const count = frames[set]?.count ?? 0;
+                // Opened from the disk (file://), the browser times nothing.
+                const loaded =
+                    location.protocol === "file:"
+                        ? "– (file://)"
+                        : performance.getEntriesByType("resource").filter((r) => r.name.includes(`/frames/sofa/${set}/`)).length;
+                status.textContent =
+                    `Lenis  : ${lenis ? "on, via gsap-connector" : "off"}\n` +
+                    `set    : ${set} · ${canvas.width}×${canvas.height}px\n` +
+                    `loaded : ${typeof loaded === "number" ? Math.min(loaded, count) : loaded} / ${count}\n` +
+                    `state  : ${canvas.getAttribute("data-pg-scroll-canvas") ?? "asked for"}\n` +
+                    `frame  : ${Math.round((tl?.progress() ?? 0) * (count - 1))}\n` +
+                    `once   : ${always.getAttribute("data-pg-scroll-canvas-play") ?? "asked for"}${always.getAttribute("data-pg-scroll-canvas-still") === "true" ? ", still" : ""}\n` +
+                    `retina : ${retina.getAttribute("data-pg-scroll-canvas-play") ?? "asked for"}${retina.getAttribute("data-pg-scroll-canvas-still") === "true" ? ", still" : ""}`;
+                requestAnimationFrame(show);
+            };
+            show();
+        </script>
+        <script>
+            // The colour-scheme switch: one choice for every example, kept in this
+            // browser — an example open in another tab follows it.
+            (() => {
+                const key = "pg-example-scheme";
+                const root = document.documentElement;
+                const system = matchMedia("(prefers-color-scheme: dark)");
+                const buttons = document.querySelectorAll("[data-scheme-choice]");
+                let choice = "system";
+                try {
+                    choice = localStorage.getItem(key) || "system";
+                } catch {}
+                const apply = () => {
+                    const dark = choice === "dark" || (choice === "system" && system.matches);
+                    root.dataset.scheme = dark ? "dark" : "light";
+                    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.schemeChoice === choice)));
+                };
+                buttons.forEach((b) =>
+                    b.addEventListener("click", () => {
+                        choice = b.dataset.schemeChoice;
+                        try {
+                            localStorage.setItem(key, choice);
+                        } catch {}
+                        apply();
+                    }),
+                );
+                system.addEventListener("change", apply);
+                addEventListener("storage", (e) => {
+                    if (e.key !== key) return;
+                    choice = e.newValue || "system";
+                    apply();
+                });
+                apply();
+            })();
+        </script>
+    </body>
+</html>

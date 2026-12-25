@@ -87,8 +87,13 @@
                 gap: 0.4rem;
             }
             .switches span {
-                min-width: 11rem;
+                width: 100%;
                 color: var(--muted);
+            }
+            @media (min-width: 40rem) {
+                .switches span {
+                    width: 11rem;
+                }
             }
             .switches a {
                 color: inherit;
@@ -103,11 +108,11 @@
                 color: var(--bg);
                 border-color: var(--fg);
             }
+            /* What is running: in the page, under the switches — and where there
+               is room beside the column, at the corner, while the page scrolls. */
             .status {
-                position: fixed;
-                top: 0.75rem;
-                right: 0.75rem;
-                z-index: 10;
+                width: fit-content;
+                min-height: calc(7lh + 1rem);
                 font:
                     0.75rem/1.6 ui-monospace,
                     SFMono-Regular,
@@ -118,6 +123,14 @@
                 border-radius: 0.6rem;
                 color: var(--bg);
                 background: color-mix(in srgb, var(--fg) 88%, transparent);
+            }
+            @media (min-width: 80rem) {
+                .status {
+                    position: fixed;
+                    top: 0.75rem;
+                    right: 0.75rem;
+                    z-index: 10;
+                }
             }
 
             /* The scene: six screens tall, held on screen for five of them
@@ -137,9 +150,12 @@
                 overflow: hidden;
             }
             /* A phone gets the phone set: half the frames, half the width. */
-            @media (width < 48rem) {
+            .scene canvas {
+                --pg-scroll-canvas-set: phone;
+            }
+            @media (min-width: 48rem) {
                 .scene canvas {
-                    --pg-scroll-canvas-set: phone;
+                    --pg-scroll-canvas-set: wide;
                 }
             }
             .scene .title {
@@ -203,24 +219,30 @@
                 font-weight: 800;
                 color: #18181b;
             }
-            /* The second: only on a wide Retina screen. Elsewhere it rests
-               on its still frame — and a picture of its own takes its place. */
-            @media (width < 64rem), (resolution < 2x) {
+            /* The second rests on its still frame — a picture of its own takes
+               its place — and moves only on a wide Retina screen. */
+            #retina canvas {
+                --pg-scroll-canvas-motion: none;
+            }
+            @media (min-width: 64rem) and (min-resolution: 2x) {
                 #retina canvas {
-                    --pg-scroll-canvas-motion: none;
+                    --pg-scroll-canvas-motion: auto;
                 }
             }
             .once .picture {
                 position: absolute;
                 inset: 0;
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
                 display: none;
                 background: #000;
             }
-            .once:has(canvas[data-pg-scroll-canvas-still="true"]) .picture {
+            .once .picture img {
                 display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+            .once:has(canvas[data-pg-scroll-canvas-still="true"]) .picture {
+                display: flex;
             }
             .once .badge {
                 position: absolute;
@@ -277,9 +299,8 @@
         </script>
     </head>
     <body>
-        <div class="status" id="status"></div>
-
-        <main class="page">
+        <main>
+        <div class="page">
             <h1>scroll-canvas</h1>
             <p>
                 Scroll down: the sofa below comes apart and goes back together with the scroll, forwards and
@@ -316,15 +337,35 @@
                     <a data-q="scrub" data-v="true">scrub: true</a>
                 </div>
                 <div>
-                    <span>Along with it, on the timeline</span>
+                    <span>Also on the timeline</span>
                     <a data-q="extras" data-v="">a title, a button</a>
                     <a data-q="extras" data-v="0">the frames alone</a>
                 </div>
             </div>
+            <div class="status" id="status"></div>
             <p id="explain"></p>
+            <!-- The page's own words, written as they are reached: nothing below moves. -->
+            <script>
+            {
+                const query = new URLSearchParams(location.search);
+                const withLenis = query.get("lenis") === "1";
+                const fit = query.get("fit") === "contain" ? "contain" : "cover";
+                const asked = query.get("scrub");
+                const scrub = asked === "true" ? true : asked === "1" ? 1 : withLenis ? true : 1;
+                document.getElementById("explain").textContent =
+                    (fit === "cover"
+                        ? "cover — the frames fill the screen; what is over is cut. "
+                        : "contain — every frame shown whole, the rest of the screen left to the page. ") +
+                    (scrub === 1
+                        ? "scrub: 1 — the frames catch up with the scroll over a second: soft." +
+                          (withLenis ? " On top of Lenis's glide that is twice: heavy." : "")
+                        : "scrub: true — the frame is exactly where the scroll is." +
+                          (withLenis ? " Lenis smooths the scroll itself." : " Without Lenis, a mouse wheel's steps show."));
+            }
+            </script>
             <p>↓ Scroll</p>
-            <div style="height: 30vh"></div>
-        </main>
+            <div style="height: 30svh"></div>
+        </div>
 
         <section class="scene" id="scene">
             <div class="stage">
@@ -335,14 +376,14 @@
             </div>
         </section>
 
-        <main class="page" id="after">
+        <div class="page" id="after">
             <h2>After the scene</h2>
             <p>
                 Scroll back up: it plays backwards just as smoothly — each frame is a picture already in memory,
                 only drawn. Watch the panel on a slow connection: the first frame comes at once, then frames
                 here and there across the whole sequence, then the gaps between.
             </p>
-            <div style="height: 40vh"></div>
+            <div style="height: 40svh"></div>
 
             <h2>Played once, when it comes into view</h2>
             <p>
@@ -366,13 +407,13 @@
                 <span class="badge">still</span>
             </div>
 
-            <div style="height: 50vh"></div>
+            <div style="height: 50svh"></div>
 
             <h2>Only on a wide Retina screen</h2>
             <p>
-                The same, but CSS says where it moves: <code>@media (width &lt; 64rem), (resolution &lt; 2x)</code> sets
-                <code>--pg-scroll-canvas-motion: none</code> — on a phone, or a screen that is not Retina, it rests,
-                and <code>data-pg-scroll-canvas-still="true"</code> lets a picture of its own take its place.
+                The same, but CSS says where it moves: <code>--pg-scroll-canvas-motion</code> is <code>none</code>,
+                and <code>auto</code> only in <code>@media (min-width: 64rem) and (min-resolution: 2x)</code> — on a
+                phone, or a screen that is not Retina, it rests, and <code>data-pg-scroll-canvas-still="true"</code> lets a picture of its own take its place.
             </p>
             <div class="switches">
                 <div>
@@ -384,11 +425,15 @@
             </div>
             <div class="once dark" id="retina">
                 <canvas data-pg-scroll-canvas-id="desktop" aria-label="A desktop computer, turning and coming apart"></canvas>
-                <img class="picture" src="./frames/macpro/wide/0179.webp" alt="A desktop computer, opened up" />
+                <!-- lazy: not asked for while it is not shown. -->
+                <div class="picture pg-imageGroup">
+                    <img loading="lazy" src="./frames/macpro/wide/0179.webp" width="1120" height="840" alt="A desktop computer, opened up" />
+                </div>
                 <p class="caption c-retina">Every part, in its place</p>
                 <span class="badge">a picture, not the film</span>
             </div>
-            <div style="height: 60vh"></div>
+            <div style="height: 60svh"></div>
+        </div>
         </main>
 
         <!-- GSAP: the page's own, loaded once. -->
@@ -423,8 +468,7 @@
             if (forced) canvas.style.setProperty("--pg-scroll-canvas-set", forced);
             canvas.style.setProperty("--pg-scroll-canvas-fit", fit);
 
-            // Two sets: "wide" first, the default; "phone" where the CSS
-            // above says so.
+            // Two sets, by name: which one a screen uses is in the CSS above.
             const frames = {
                 wide: { src: "./frames/sofa/wide/{0000}.webp", count: 256 },
                 phone: { src: "./frames/sofa/phone/{0000}.webp", count: 128 },
@@ -482,15 +526,6 @@
                 a.href = `?${next}`;
                 if ((query.get(a.dataset.q) ?? "") === a.dataset.v) a.setAttribute("aria-current", "true");
             });
-            document.getElementById("explain").textContent =
-                (fit === "cover"
-                    ? "cover — the frames fill the screen; what is over is cut. "
-                    : "contain — every frame shown whole, the rest of the screen left to the page. ") +
-                (scrub === 1
-                    ? "scrub: 1 — the frames catch up with the scroll over a second: soft." +
-                      (withLenis ? " On top of Lenis's glide that is twice: heavy." : "")
-                    : "scrub: true — the frame is exactly where the scroll is." +
-                      (withLenis ? " Lenis smooths the scroll itself." : " Without Lenis, a mouse wheel's steps show."));
 
             // What is running. (The browser keeps 250 timings by default;
             // the panel counts up to 256 frames.)

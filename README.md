@@ -43,9 +43,12 @@ npm install @plusguard/scroll-canvas
     overflow: hidden;
 }
 /* Phones get the phone set: fewer, smaller frames. */
-@media (width < 48rem) {
+.scene canvas {
+    --pg-scroll-canvas-set: phone;
+}
+@media (min-width: 48rem) {
     .scene canvas {
-        --pg-scroll-canvas-set: phone;
+        --pg-scroll-canvas-set: wide;
     }
 }
 ```
@@ -61,7 +64,7 @@ gsap.registerPlugin(ScrollTrigger);
 connectGsap({ gsap, ScrollTrigger, lenis }); // lenis, or nothing without Lenis
 
 const frames = {
-    wide: { src: "/frames/wide/{0000}.webp", count: 256 }, // the first: the default
+    wide: { src: "/frames/wide/{0000}.webp", count: 256 }, // the first: used where the CSS names none
     phone: { src: "/frames/phone/{0000}.webp", count: 128 },
 };
 
@@ -191,10 +194,13 @@ Sometimes the scene should not move — and show one frame instead, `still`
   pixel density, in a media query:
 
   ```css
-  /* Only on wide Retina screens; a still frame everywhere else. */
-  @media (width < 64rem), (resolution < 2x) {
+  /* A still frame everywhere — but on wide Retina screens it moves. */
+  .hero canvas {
+      --pg-scroll-canvas-motion: none;
+  }
+  @media (min-width: 64rem) and (min-resolution: 2x) {
       .hero canvas {
-          --pg-scroll-canvas-motion: none;
+          --pg-scroll-canvas-motion: auto;
       }
   }
   ```
@@ -207,7 +213,8 @@ frame is drawn on it; a picture of your own can take its place instead:
 ```html
 <div class="hero">
     <canvas></canvas>
-    <img class="picture" src="/hero-still.webp" alt="…" />
+    <!-- lazy: not asked for while it is not shown -->
+    <div class="picture pg-imageGroup"><img loading="lazy" src="/hero-still.webp" alt="…" /></div>
 </div>
 ```
 
@@ -216,7 +223,7 @@ frame is drawn on it; a picture of your own can take its place instead:
     display: none;
 }
 .hero:has(canvas[data-pg-scroll-canvas-still="true"]) .picture {
-    display: block;
+    display: flex;
 }
 ```
 
@@ -348,7 +355,7 @@ of sitting in a white box.
   phones, half that.
 - **How many.** Smoothness is frames per screen of scrolling: 256 frames
   over five screens is about 50 a screen — smooth. Fewer frames, a shorter
-  scroll (`end: "+=300%"`).
+  section: `height: 400svh` is three screens of scroll.
 - **Memory.** Every frame in memory is its width × height × 4 bytes once
   decoded — which is why phones get half the width and half the frames: a
   quarter of the pixels, half as many pictures.
@@ -412,7 +419,9 @@ export function Hero({ scene }: { scene: Scene }) {
     return (
         <div ref={box} className="hero">
             <canvas ref={canvas} />
-            <img className="picture" src={scene.still} alt="" />
+            <div className="picture pg-imageGroup">
+                <img loading="lazy" src={scene.still} alt="" />
+            </div>
         </div>
     );
 }
@@ -534,6 +543,54 @@ wide Retina screen, a picture elsewhere — with switches for playing and
 resting. To
 see one give up waiting, slow the network in the browser's tools and
 reload.
+
+## In practice, with our other packages
+
+The same page once more, the way we would build it on a site — start from
+this one: [`examples/in-practice/static`](examples/in-practice/static/index.html),
+[`examples/in-practice/react`](examples/in-practice/react/Example.tsx), and
+the look they share, [`example.css`](examples/in-practice/example.css).
+
+| Package            | What it does there                                                    |
+| ------------------ | --------------------------------------------------------------------- |
+| `skeleton`         | Grey behind each canvas, until its first frame is drawn               |
+| `loading-progress` | The line along the top, until nothing on the page is `aria-busy` — the scenes' answers, not their hundreds of frames |
+| `image`            | The picture that stands in for the desktop's film: AVIF or JPEG, by width |
+| `gsap-connector`   | ScrollTrigger and Lenis on one clock, as in the example               |
+| `scrollbar`, Lenis | The page's scroll and its bar; the scene follows the glide            |
+
+- **The scenes come from the server** — the frames' setting, as
+  [a CMS](#with-a-cms) gives it, and the words over them. Their sections are as
+  tall from the first HTML, so the page below does not wait and nothing moves.
+- **The canvas says when the grey goes.** No script for it:
+
+  ```html
+  <div class="stage">
+      <div class="grey" data-pg-skeleton aria-hidden="true"></div>
+      <canvas data-pg-scroll-canvas-id="sofa" aria-label="…"></canvas>
+  </div>
+  ```
+
+  ```css
+  .grey { position: absolute; inset: 0; --pg-skeleton-radius: 0; }
+  .grey + canvas { position: relative; }
+  .grey:has(+ canvas:is([data-pg-scroll-canvas="ready"], [data-pg-scroll-canvas="complete"])) { display: none; }
+  ```
+
+  Behind the canvas, not over it: on a reload in the middle of the scene,
+  `early.js`'s picture covers it at once.
+- **Words and timeline together.** Put on the page before the timeline is made, a
+  title would show and then hide; both are done as the answer comes.
+- **The still picture is lazy.** Not shown, it is not asked for.
+
+Lenis with our own bar is what we recommend, and what the page opens with; two
+switches show it without either, in the address like the others: `?lenis=0`,
+`?bar=0`. It stands on the skeleton every site of ours has — the page in
+`.pg-bodyUp`, the footer in `.pg-bodyDown`, both in `.pg-body`.
+
+The box at the top left is the example's, not the page's: how long the
+made-up server takes, from 0 to 5 seconds. On a site, leave out its files —
+`demo.css`, `static/demo.js` and `react/DemoWait.tsx`.
 
 ## From the old Gaga page
 

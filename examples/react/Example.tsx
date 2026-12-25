@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -30,10 +30,11 @@ export function GsapConnector() {
 
 /*
  * The frames live in public/frames: made from a video with tools/convert.html
- * (or exported from a 3D program). Two sets — the first is the default; the
- * phone one where the CSS says so:
+ * (or exported from a 3D program). Two sets, by name; which one a screen uses is
+ * in the CSS:
  *
- *   @media (width < 48rem) { .scene canvas { --pg-scroll-canvas-set: phone; } }
+ *   .scene canvas { --pg-scroll-canvas-set: phone; }
+ *   @media (min-width: 48rem) { .scene canvas { --pg-scroll-canvas-set: wide; } }
  *
  * Outside the component: the same object on every render.
  */
@@ -143,9 +144,10 @@ export function ScrollCanvasScene({
  * frame, and data-pg-scroll-canvas-still lets a picture of its own take its
  * place. Only on a wide Retina screen, in CSS:
  *
- *   @media (width < 64rem), (resolution < 2x) { #retina canvas { --pg-scroll-canvas-motion: none; } }
+ *   #retina canvas { --pg-scroll-canvas-motion: none; }
+ *   @media (min-width: 64rem) and (min-resolution: 2x) { #retina canvas { --pg-scroll-canvas-motion: auto; } }
  *   .once .picture { display: none; }
- *   .once:has(canvas[data-pg-scroll-canvas-still="true"]) .picture { display: block; }
+ *   .once:has(canvas[data-pg-scroll-canvas-still="true"]) .picture { display: flex; }
  *
  * Nor when the frames are late: not in within 5 seconds of coming into view
  * (timeout), it rests on the last frame with the caption in.
@@ -196,7 +198,12 @@ export function PlayOnce({
                 style={motion ? ({ "--pg-scroll-canvas-motion": motion } as CSSProperties) : undefined}
                 aria-label={label}
             />
-            {picture && <img className="picture" src={picture.src} alt={picture.alt} />}
+            {/* lazy: not asked for while it is not shown. */}
+            {picture && (
+                <div className="picture pg-imageGroup">
+                    <img loading="lazy" src={picture.src} width={1120} height={840} alt={picture.alt} />
+                </div>
+            )}
             <p className="caption">{caption}</p>
             <span className="badge">{badge}</span>
         </div>
@@ -298,9 +305,9 @@ export default function Example() {
         <>
             {withLenis && <ReactLenis root options={{ autoRaf: true }} />}
             <GsapConnector />
-            <Status />
 
-            <main className="page">
+            <main>
+            <div className="page">
                 <h1>scroll-canvas</h1>
                 <p>
                     Scroll down: the sofa below comes apart and goes back together with the scroll, forwards and back —
@@ -309,6 +316,7 @@ export default function Example() {
                     <code>scrollCanvas(canvas, {"{ gsap, frames }"})</code> is the sequence&apos;s part of it, and the
                     title and the button are two more tweens on it.
                 </p>
+                <SchemeSwitch />
                 <Switches
                     query={query}
                     rows={[
@@ -320,24 +328,25 @@ export default function Example() {
                             "scrub",
                             [["", "once smoothed — true with Lenis, 1 without"], ["1", "scrub: 1"], ["true", "scrub: true"]],
                         ],
-                        ["Along with it, on the timeline", "extras", [["", "a title, a button"], ["0", "the frames alone"]]],
+                        ["Also on the timeline", "extras", [["", "a title, a button"], ["0", "the frames alone"]]],
                     ]}
                 />
+                <Status />
                 <p>{explain}</p>
                 <p>↓ Scroll</p>
-                <div style={{ height: "30vh" }} />
-            </main>
+                <div style={{ height: "30svh" }} />
+            </div>
 
             <ScrollCanvasScene scrub={scrub} set={set} fit={fit} extras={extras} />
 
-            <main className="page">
+            <div className="page">
                 <h2>After the scene</h2>
                 <p>
                     Scroll back up: it plays backwards just as smoothly — each frame is a picture already in memory, only
                     drawn. Watch the panel on a slow connection: the first frame comes at once, then frames here and
                     there across the whole sequence, then the gaps between.
                 </p>
-                <div style={{ height: "40vh" }} />
+                <div style={{ height: "40svh" }} />
 
                 <h2>Played once, when it comes into view</h2>
                 <p>
@@ -361,13 +370,13 @@ export default function Example() {
                     badge="still"
                 />
 
-                <div style={{ height: "50vh" }} />
+                <div style={{ height: "50svh" }} />
 
                 <h2>Only on a wide Retina screen</h2>
                 <p>
-                    The same, but CSS says where it moves: <code>@media (width &lt; 64rem), (resolution &lt; 2x)</code>{" "}
-                    sets <code>--pg-scroll-canvas-motion: none</code> — on a phone, or a screen that is not Retina, it
-                    rests, and <code>data-pg-scroll-canvas-still=&quot;true&quot;</code> lets a picture of its own take its
+                    The same, but CSS says where it moves: <code>--pg-scroll-canvas-motion</code> is <code>none</code>,
+                    and <code>auto</code> only in <code>@media (min-width: 64rem) and (min-resolution: 2x)</code> — on a
+                    phone, or a screen that is not Retina, it rests, and <code>data-pg-scroll-canvas-still=&quot;true&quot;</code> lets a picture of its own take its
                     place.
                 </p>
                 <Switches
@@ -392,8 +401,56 @@ export default function Example() {
                     picture={{ src: "/frames/macpro/wide/0179.webp", alt: "A desktop computer, opened up" }}
                     badge="a picture, not the film"
                 />
-                <div style={{ height: "60vh" }} />
+                <div style={{ height: "60svh" }} />
+            </div>
             </main>
         </>
     );
+}
+
+/* ---------- The example's own: the colour scheme, one for every example ---- */
+
+function SchemeSwitch() {
+    const [choice, setChoice] = useScheme();
+    // Before the paint, not after it: no flash of the other one.
+    useLayoutEffect(() => {
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+            const dark = choice === "dark" || (choice === "system" && system.matches);
+            document.documentElement.dataset.scheme = dark ? "dark" : "light";
+        };
+        apply();
+        system.addEventListener("change", apply);
+        return () => system.removeEventListener("change", apply);
+    }, [choice]);
+    return (
+        <div className="scheme" role="group" aria-label="Colour scheme">
+            {["system", "light", "dark"].map((c) => (
+                <button key={c} type="button" aria-pressed={c === choice} onClick={() => setChoice(c)}>
+                    {c[0].toUpperCase() + c.slice(1)}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function useScheme() {
+    const value = useSyncExternalStore(
+        listen,
+        () => localStorage.getItem("pg-example-scheme") || "system",
+        () => "system",
+    );
+    const set = (next: string) => {
+        localStorage.setItem("pg-example-scheme", next);
+        dispatchEvent(new Event("pg-example:kept"));
+    };
+    return [value, set] as const;
+}
+function listen(changed: () => void) {
+    addEventListener("storage", changed);
+    addEventListener("pg-example:kept", changed);
+    return () => {
+        removeEventListener("storage", changed);
+        removeEventListener("pg-example:kept", changed);
+    };
 }

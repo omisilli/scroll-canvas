@@ -1,0 +1,315 @@
+/*
+ * The page's look, the same in the static and the React example: that of
+ * examples/static, with skeleton's grey behind each canvas until its first frame.
+ */
+
+:root {
+    --bg: #f6f6f4;
+    --surface: #ffffff;
+    --fg: #18181b;
+    --muted: #6b6b72;
+    --line: #e4e4e0;
+    color-scheme: light;
+}
+/* Dark: as the switch says — or the system, its default. */
+:root[data-scheme="dark"] {
+    --bg: #111113;
+    --surface: #1b1b1f;
+    --fg: #ededef;
+    --muted: #9a9aa3;
+    --line: #2c2c31;
+    color-scheme: dark;
+}
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+body {
+    font:
+        16px/1.6 system-ui,
+        -apple-system,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+}
+code {
+    font:
+        0.85em/1.4 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+    padding: 0.15em 0.4em;
+    border-radius: 0.35em;
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+/* The skeleton every site of ours stands on: the page above, the footer
+   below, at the screen's bottom however short the page is. */
+.pg-body {
+    width: 100%;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+}
+.pg-bodyUp {
+    width: 100%;
+    flex: 1;
+    position: relative;
+}
+.pg-bodyDown {
+    width: 100%;
+    overflow: hidden;
+}
+
+/* The page's column, in the middle of a box as wide as the page — so the
+   scrollbar's gutter is at the page's edge, not the column's. The scene runs edge
+   to edge between two of these, without a gutter. */
+.page {
+    padding: 4rem 1.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 43.5rem);
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+footer {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+}
+h1 {
+    font-size: 1.6rem;
+}
+h2 {
+    font-size: 1.1rem;
+}
+.page p {
+    color: var(--muted);
+}
+.switches {
+    display: grid;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+}
+.switches > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.switches span {
+    width: 100%;
+    color: var(--muted);
+}
+@media (min-width: 40rem) {
+    .switches span {
+        width: 11rem;
+    }
+}
+.switches a {
+    color: inherit;
+    text-decoration: none;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+}
+.switches a[aria-current="true"] {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+}
+/* What is running: in the page, under the switches — and where there
+   is room beside the column, at the corner, while the page scrolls. */
+.status {
+    width: fit-content;
+    min-height: calc(7lh + 1rem);
+    font:
+        0.75rem/1.6 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+    white-space: pre;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.6rem;
+    color: var(--bg);
+    background: color-mix(in srgb, var(--fg) 88%, transparent);
+}
+@media (min-width: 80rem) {
+    .status {
+        position: fixed;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 10;
+    }
+    /* Beside our own bar. */
+    html:has([data-pg-scrollbar=""]) .status {
+        right: calc(0.75rem + var(--pg-scrollbar-area));
+    }
+}
+
+/* Grey behind each canvas until its first frame is drawn: the canvas says so
+   itself. Behind, so on a reload early.js's picture covers it at once. */
+.grey {
+    position: absolute;
+    inset: 0;
+    --pg-skeleton-radius: 0;
+}
+.grey + canvas {
+    position: relative;
+}
+.grey:has(+ canvas:is([data-pg-scroll-canvas="ready"], [data-pg-scroll-canvas="complete"])) {
+    display: none;
+}
+
+/* The scene: six screens tall, held on screen for five of them
+   while the frames play — the stage inside is sticky. CSS, not
+   GSAP's pin: the page is its real height from the first HTML,
+   so a reload halfway down lands where it was. overflow on the
+   stage: on the section it would stop the sticky. The frames
+   are white; so is the scene. */
+.scene {
+    height: 600svh;
+    background: #fff;
+}
+.scene .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+}
+/* A phone gets the phone set: half the frames, half the width. */
+.scene canvas {
+    --pg-scroll-canvas-set: phone;
+}
+@media (min-width: 48rem) {
+    .scene canvas {
+        --pg-scroll-canvas-set: wide;
+    }
+}
+.scene .title {
+    position: absolute;
+    top: 10%;
+    left: 0;
+    right: 0;
+    padding: 0 1rem;
+    text-align: center;
+    font-size: clamp(1.4rem, 4.5vw, 2.8rem);
+    font-weight: 800;
+    color: #18181b;
+}
+.scene .btn {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    translate: -50% 0;
+    padding: 0.9rem 1.6rem;
+    border-radius: 999px;
+    color: #fff;
+    background: #18181b;
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* --- Two scenes that play once, when they come into view --- */
+.once {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line);
+}
+.once canvas {
+    --pg-scroll-canvas-fit: contain;
+}
+/* The laptop's frames are white: cover, dark caption. */
+.once.light canvas {
+    --pg-scroll-canvas-fit: cover;
+}
+.once.dark {
+    background: #000;
+    border-color: #000;
+    /* The greys, on black. */
+    --pg-skeleton-color: rgb(127 127 127 / 0.35);
+    --pg-image-placeholder: rgb(127 127 127 / 0.35);
+}
+.once.dark canvas {
+    --pg-scroll-canvas-fit: cover;
+}
+.once.dark .caption {
+    color: #fff;
+}
+.once .caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6%;
+    text-align: center;
+    font-size: clamp(1.1rem, 3.5vw, 2rem);
+    font-weight: 800;
+    color: #18181b;
+}
+/* The second rests on its still frame — a picture of its own takes
+   its place — and moves only on a wide Retina screen. */
+#retina canvas {
+    --pg-scroll-canvas-motion: none;
+}
+@media (min-width: 64rem) and (min-resolution: 2x) {
+    #retina canvas {
+        --pg-scroll-canvas-motion: auto;
+    }
+}
+.once .picture {
+    position: absolute;
+    inset: 0;
+    display: none;
+}
+.once:has(canvas[data-pg-scroll-canvas-still="true"]) .picture {
+    display: flex;
+}
+.once .badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    font: 0.75rem/1.4 ui-monospace, monospace;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.4rem;
+    color: #fff;
+    background: #18181b;
+    display: none;
+}
+.once:has(canvas[data-pg-scroll-canvas-still="true"]) .badge {
+    display: block;
+}
+/* The colour-scheme switch. */
+.scheme {
+    display: inline-flex;
+    width: fit-content;
+    gap: 0.25rem;
+    margin-top: 1rem;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+}
+.scheme button {
+    padding: 0.35rem 0.8rem;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    color: var(--muted);
+    background: none;
+    cursor: pointer;
+}
+.scheme button[aria-pressed="true"] {
+    color: var(--bg);
+    background: var(--fg);
+}
