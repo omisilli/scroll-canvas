@@ -466,7 +466,7 @@ export default function InPractice() {
             <div className="pg-body">
                 <div className="pg-bodyUp">
                     <main>
-                    <div className="page" data-pg-scrollbar-gutter="">
+                    <div className="page">
                         <h1>scroll-canvas</h1>
                         <p>
                             Scroll down: the sofa below comes apart and goes back together with the scroll, forwards and back —
@@ -499,7 +499,7 @@ export default function InPractice() {
 
                     <ScrollCanvasScene scrub={scrub} set={set} fit={fit} extras={extras} />
 
-                    <div className="page" data-pg-scrollbar-gutter="">
+                    <div className="page">
                         <h2>After the scene</h2>
                         <p>
                             Scroll back up: it plays backwards just as smoothly — each frame is a picture already in memory, only
@@ -567,7 +567,7 @@ export default function InPractice() {
                     </main>
                 </div>
                 <div className="pg-bodyDown">
-                    <footer data-pg-scrollbar-gutter="">A footer, kept to the bottom of the screen on a short page.</footer>
+                    <footer>A footer, kept to the bottom of the screen on a short page.</footer>
                 </div>
             </div>
         </>
